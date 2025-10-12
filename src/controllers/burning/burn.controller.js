@@ -58,7 +58,7 @@ export const getBurnHistory = async (req, res) => {
     } = req.query;
 
     const filters = {
-      status: 'Completed', // or appropriate burn status
+      status: 'Completed', // or 'Confirmed', depending on your status logic
       ...(chainType && { chainType }),
       ...(startDate && endDate && {
         createdAt: {
@@ -68,8 +68,9 @@ export const getBurnHistory = async (req, res) => {
       }),
       ...(search && {
         OR: [
-          { description: { contains: search, mode: 'insensitive' } },
           { transactionHash: { contains: search, mode: 'insensitive' } },
+          { destinationChain: { contains: search, mode: 'insensitive' } },
+          { batchId: { contains: search, mode: 'insensitive' } },
         ],
       }),
     };
@@ -92,9 +93,8 @@ export const getBurnHistory = async (req, res) => {
       date: item.createdAt,
       amount: item.amount,
       chainType: item.chainType,
-      batch: item.batchId || '-', // adjust if you track batches
-      initiator: item.createdBy?.email || 'N/A',
-      destination: item.networkType || '-',
+      batch: item.batchId || '-',
+      destination: item.destinationChain || '-',
       transactionHash: item.transactionHash || '-',
     }));
 
@@ -105,7 +105,7 @@ export const getBurnHistory = async (req, res) => {
       pages: Math.ceil(total / limit),
     });
   } catch (err) {
-    console.error(err);
+    console.error('getBurnHistory error:', err);
     return sendError(res, err.message, 'Failed to fetch burn history', 500);
   }
 };

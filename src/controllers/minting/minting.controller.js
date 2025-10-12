@@ -62,7 +62,7 @@ export const getMintHistory = async (req, res) => {
     } = req.query;
 
     const filters = {
-      status: 'Completed', // or whatever status marks successful mints
+      status: 'Completed', // Adjust if your minting statuses differ
       ...(chainType && { chainType }),
       ...(startDate && endDate && {
         createdAt: {
@@ -72,8 +72,9 @@ export const getMintHistory = async (req, res) => {
       }),
       ...(search && {
         OR: [
-          { description: { contains: search, mode: 'insensitive' } },
           { transactionHash: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+          { destinationChain: { contains: search, mode: 'insensitive' } },
         ],
       }),
     };
@@ -97,7 +98,7 @@ export const getMintHistory = async (req, res) => {
       amount: item.amount,
       chainType: item.chainType,
       batch: item.batchId || '-',
-      initiator: item.createdBy?.email || 'N/A',
+      initiator: item.createdBy?.email || 'Unknown',
       destination: item.destinationChain || '-',
       transactionHash: item.transactionHash || '-',
     }));
