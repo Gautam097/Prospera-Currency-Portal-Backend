@@ -48,3 +48,68 @@ export const createMintingRequest = async (req, res) => {
     return sendError(res, err.message, 'Failed to create minting request', 500);
   }
 };
+
+
+export const getMintHistory = async (req, res) => {
+  try {
+    const {
+      page = 1,
+      limit = 10,
+      search = '',
+      chainType,
+      startDate,
+      endDate,
+    } = req.query;
+
+    const filters = {
+      status: 'Completed', // or whatever status marks successful mints
+      ...(chainType && { chainType }),
+      ...(startDate && endDate && {
+        createdAt: {
+          gte: new Date(startDate),
+          lte: new Date(endDate),
+        },
+      }),
+      ...(search && {
+        OR: [
+          { description: { contains: search, mode: 'insensitive' } },
+          { transactionHash: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+    };
+
+    const [data, total] = await Promise.all([
+      prisma.mintRequest.findMany({
+        where: filters,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: parseInt(limit),
+        include: {
+          createdBy: true,
+        },
+      }),
+      prisma.mintRequest.count({ where: filters }),
+    ]);
+
+    const formatted = data.map((item) => ({
+      id: item.id,
+      date: item.createdAt,
+      amount: item.amount,
+      chainType: item.chainType,
+      batch: item.batchId || '-',
+      initiator: item.createdBy?.email || 'N/A',
+      destination: item.destinationChain || '-',
+      transactionHash: item.transactionHash || '-',
+    }));
+
+    return sendSuccess(res, {
+      data: formatted,
+      total,
+      page: parseInt(page),
+      pages: Math.ceil(total / limit),
+    });
+  } catch (err) {
+    console.error('getMintHistory error:', err);
+    return sendError(res, err.message, 'Failed to fetch mint history', 500);
+  }
+};

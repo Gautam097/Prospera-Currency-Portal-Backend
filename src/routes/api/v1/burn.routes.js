@@ -7,5 +7,8 @@ const router = express.Router();
 const upload = multer(); // memory storage
 
 router.post('/burn-request', userAuth, upload.single('document'), createBurnRequest);
+router.post('/burn/stats', userAuth, getBurnStats);
+router.post('/history/burns', userAuth, getBurnHistory );
+
 
 export default router;
